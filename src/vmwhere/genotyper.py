@@ -476,6 +476,10 @@ def cluster_consolidated_reads_by_edit_distance(consolidated_results, cluster_di
     
     return centroids_df_final
 
+def is_primary_alignment(read):
+    """Return True only for mapped, primary alignments (not secondary, supplementary, or unmapped)."""
+    return not (read.is_secondary or read.is_supplementary or read.is_unmapped)
+
 def process_reads_overlapping_regions(chr_map, regions, bamfile, reference_sequence, cluster_distance):
     """
     Processes reads for regions specified in a BED-like dataframe.
@@ -536,7 +540,7 @@ def process_reads_overlapping_regions(chr_map, regions, bamfile, reference_seque
 
         primary_reads = 0
         for read in bamfile.fetch(chrom_bam, start_coord, end_coord):
-            if not read.is_secondary or not read.is_unmapped:
+            if is_primary_alignment(read):
                 primary_reads += 1
                 if primary_reads >= 3:
                     break
@@ -564,8 +568,8 @@ def process_reads_overlapping_regions(chr_map, regions, bamfile, reference_seque
 
         # Fetch reads from BAM file overlapping current region
         for read in bamfile.fetch(chrom_bam, start_coord, end_coord):
-            # Only count reads where this is the primary alignment (skip secondary alignments)
-            if read.is_secondary or read.is_unmapped:
+            # Only use primary alignments (skip secondary, supplementary, and unmapped reads)
+            if not is_primary_alignment(read):
                 continue
 
             qstart = None
